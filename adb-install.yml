@@ -1,0 +1,40 @@
+- name: adbridge installation playbook, assumed as root
+  hosts: lblxfscl01.child1.lwtest.corp lblxfscl02.child1.lwtest.corp lblxfscl03.child1.lwtest.corp
+  remote_user: root
+  gather_facts: yes
+  become: false
+  tasks:
+
+    - name: ADB Install Block
+      block:
+        - name: Apt-key is deprecated but required
+          ansible.builtin.package:
+            name: gpg
+            state: present
+        - name: ADB repo Key
+          ansible.builtin.get_url:
+            url: https://repo.pbis.beyondtrust.com/apt/DEB-GPG-KEY-adb.gpg
+            dest: /etc/apt/keyrings/DEB-GPG-KEY-adb.gpg
+        - name: ADB repo
+          ansible.builtin.apt_repository:
+            repo: "deb [signed-by=/etc/apt/keyrings/DEB-GPG-KEY-adb.gpg] https://repo.pbis.beyondtrust.com/apt pbise non-free"
+            state: present
+
+    - name: Install ADB
+      ansible.builtin.package:
+        name: pbis-enterprise
+        state: present
+
+    - name: ADB Domain Join
+      block:
+        - name: ADB configFile
+          ansible.builtin.get_url:
+            url: http://build.totalnetsolutions.net/centos/pbise/djpbps.child1.lwtest.corp
+            dest: /root/dj.pbps
+        - name: ADB Join
+          command: domainjoin-cli join --ou Company/branch/computers --configFile /root/dj.pbps child1.lwtest.corp
+          register: adb_output
+
+    - debug:
+        var: adb_output.stdout
+

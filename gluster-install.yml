@@ -1,0 +1,29 @@
+- name: adbridge installation playbook, assumed as root
+  hosts: lblxfscl01.child1.lwtest.corp lblxfscl02.child1.lwtest.corp lblxfscl03.child1.lwtest.corp
+  remote_user: root
+  gather_facts: yes
+  become: false
+  tasks:
+
+    - name: ADB Install Block
+      block:
+        - name: Apt-key is deprecated but required
+          ansible.builtin.package:
+            name: gpg
+            state: present
+        - name: Gluster repo Key
+          ansible.builtin.get_url:
+            url: https://download.gluster.org/pub/gluster/glusterfs/9/rsa.pub
+            dest: /etc/apt/trusted.gpg.d/glusterfs.asc
+        - name: Fix stupid key
+          command: sh -c "cat /etc/apt/trusted.gpg.d/glusterfs.asc | gpg --dearmor > /etc/apt/trusted.gpg.d/gluster.gpg"
+        - name: gluster repo
+          ansible.builtin.apt_repository:
+            repo: "deb [signed-by=/etc/apt/trusted.gpg.d/gluster.gpg] https://download.gluster.org/pub/gluster/glusterfs/LATEST/Debian/13/amd64/apt trixie main"
+            state: present
+
+    - name: Install gluster
+      ansible.builtin.package:
+        name: glusterfs-server
+        state: present
+

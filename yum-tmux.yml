@@ -1,0 +1,21 @@
+- name: DO360 Playbook Generation
+  hosts: lblxscap01.child1.lwtest.corp, lblxscap03.child1.lwtest.corp
+  gather_facts: yes
+  become: true
+  tasks:
+
+    - name: install-screen
+      yum:
+        name: tmux
+      register: screen_results 
+      become: true
+    - name: whoami-me
+      command: whoami
+      register: me_results
+    - name: whoami-root
+      command: whoami
+      become: true
+      register: whoami_results
+
+    - debug:
+        var: whoami_results.stdout
